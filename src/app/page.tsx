@@ -1,285 +1,465 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { Copy, LayoutGrid } from "lucide-react";
 import Link from "next/link";
-import { businesses, episodes } from "@/lib/digi-content";
-import { HERO_IMG } from "@/lib/hero-img";
-import "./digi.css";
+import { useEffect, useRef, useState } from "react";
+import ExpoMap, { MiniPlan } from "@/components/ExpoMap";
+import CompanionDashboard from "@/components/CompanionDashboard";
+import PlaceCard, { type LocatedPlace } from "@/components/PlaceCard";
+import { FIXED_APP_PY, FIXED_REQUIREMENTS, ISSUES, type Issue } from "@/lib/report";
+import {
+  BOOTHS,
+  HALLS,
+  boothId,
+  boothStats,
+  telegramShare,
+  whatsappShare,
+} from "@/lib/venue";
 
-const toFa = (n: number | string) =>
-  String(n).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[+d]);
+type Source = {
+  id: number;
+  title: string;
+  source: string;
+  content: string;
+  score: number;
+  metadata: Record<string, string>;
+};
 
-const STEPS = [
-  { c: "#6C4CF1", s: "#EEE9FE", t: "یادگیری مهارت", d: "آموزش اصولی حرفه‌ات؛ از مبانی تا نکته‌های حرفه‌ای بازار." },
-  { c: "#F2503E", s: "#FFE9E6", t: "استفاده از هوش مصنوعی", d: "کار با ابزارهای AI برای ایده، طراحی، متن و تصویر." },
-  { c: "#0FA896", s: "#DFF7F4", t: "ساخت برند", d: "نام، لوگو، رنگ و شخصیت برند که ماندگار می‌شود." },
-  { c: "#E8920C", s: "#FFF1DA", t: "تولید محتوا", d: "ریلز، استوری، کپشن و تقویم محتوایی حرفه‌ای." },
-  { c: "#5D63EA", s: "#E9EBFE", t: "فروش آنلاین", d: "راه‌اندازی فروش، پاسخ به مشتری و مدیریت سفارش‌ها." },
-];
-const PALETTE = [
-  ["#6C4CF1", "#EEE9FE"], ["#F2503E", "#FFE9E6"], ["#0FA896", "#DFF7F4"], ["#E8920C", "#FFF1DA"],
-  ["#5D63EA", "#E9EBFE"], ["#D43D96", "#FCE9F4"], ["#2E90D4", "#E4F2FB"], ["#7A9E1E", "#F0F7DF"],
-];
-const FEATURED = [
-  { href: "/blog/roadmap-first-sale", c: "#6C4CF1", s: "#EEE9FE", tag: "🗺️ شروع مسیر", t: "از ایده تا اولین فروش؛ نقشهٔ راه کسب‌وکار خانگی", p: "قبل از هر ابزاری، نقشهٔ راه لازم داری: چه آموزشی، چه محتوایی و سایتت را کجا بگذاری تا به اولین فروش برسی.", m: "۷" },
-  { href: "/blog/ai-content-techniques", c: "#0FA896", s: "#DFF7F4", tag: "🤖 هوش مصنوعی", t: "تکنیک‌های تولید محتوا با AI که واقعاً جواب می‌دهند", p: "پرامپت‌نویسی درست، قاعدهٔ ۵×۱، ساخت تقویم ۳۰ روزه و تبدیل کپشن به مقالهٔ سئوشدهٔ سایت.", m: "۶" },
-  { href: "/blog/website-for-home-biz", c: "#5D63EA", s: "#E9EBFE", tag: "🌐 ساخت سایت", t: "چرا کسب‌وکار خانگی‌ات به سایت نیاز دارد و چطور بسازیش؟", p: "پیج ویترین است اما سایت مغازهٔ خود توست؛ راهنمای صفر تا صد دامنه، لندینگ، فرم سفارش و سئو.", m: "۶" },
+type Message = {
+  role: "user" | "assistant";
+  text: string;
+  engine?: string;
+  latencyMs?: number;
+  sources?: Source[];
+  places?: LocatedPlace[];
+};
+
+
+type Status = { chunks: number; llm: string; model: string };
+
+const SAMPLES = [
+  "شرکت پتروپالایش کیمیا در کدام غرفه است؟",
+  "چه شرکتی در حوزه حفاری فعالیت می‌کند؟",
+  "ساعت بازدید نمایشگاه چه زمانی است؟",
+  "غرفه C21 کجاست؟",
+  "شرکت تناوب در کدام سالن است؟",
+  "شرکت تناوب در کدام سالن است؟",
+  "چطور با مترو به نمایشگاه بین‌المللی تهران برویم؟",
+  "مسجد نمایشگاه کجاست؟",
+  "درباره انرژی تجدیدپذیر و کربن‌زدایی چه شرکتی حضور دارد؟",
 ];
 
-function LogoMark() {
+const SEVERITY: Record<Issue["severity"], string> = {
+  fatal: "bg-red-500/15 text-red-300 border-red-500/40",
+  error: "bg-amber-500/15 text-amber-300 border-amber-500/40",
+  warning: "bg-sky-500/15 text-sky-300 border-sky-500/40",
+};
+
+export default function Home() {
+  const [tab, setTab] = useState<"chat" | "map" | "companion" | "errors" | "code">("chat");
+  const [pinned, setPinned] = useState<string[]>([]);
+  const [status, setStatus] = useState<Status | null>(null);
+  const [messages, setMessages] = useState<Message[]>([
+    {
+      role: "assistant",
+      text: "سلام! من دستیار نمایشگاه نفت و گاز هستم. درباره شرکت‌ها، غرفه‌ها یا برنامه نمایشگاه بپرسید.",
+    },
+  ]);
+  const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const endRef = useRef<HTMLDivElement>(null);
+
+  const refresh = () => {
+    fetch("/api/index")
+      .then((r) => r.json())
+      .then(setStatus)
+      .catch(() => setStatus(null));
+  };
+
+  useEffect(refresh, []);
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, loading]);
+
+  async function ask(question: string) {
+    const q = question.trim();
+    if (!q || loading) return;
+    setMessages((m) => [...m, { role: "user", text: q }]);
+    setInput("");
+    setLoading(true);
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: q }),
+      });
+      const data = await res.json();
+      const sources = (data.sources ?? []) as Source[];
+      const places = (res.ok ? data.places ?? [] : []) as LocatedPlace[];
+      if (places.length > 0) setPinned(places.map((p) => p.id));
+      setMessages((m) => [
+        ...m,
+        res.ok
+          ? {
+              role: "assistant",
+              text: data.answer as string,
+              engine: data.engine as string,
+              latencyMs: data.latencyMs as number,
+              sources,
+              places,
+            }
+          : { role: "assistant", text: `خطا: ${data.error ?? "ناموفق"}` },
+      ]);
+    } catch {
+      setMessages((m) => [...m, { role: "assistant", text: "خطا در ارتباط با سرور." }]);
+    } finally {
+      setLoading(false);
+      refresh();
+    }
+  }
+
+  async function rebuild() {
+    setLoading(true);
+    await fetch("/api/index", { method: "POST" }).catch(() => null);
+    setLoading(false);
+    refresh();
+  }
+
+  const fatal = ISSUES.filter((i) => i.severity === "fatal").length;
+
   return (
-    <span className="logo-mark">
-      <svg viewBox="0 0 64 64" fill="none">
-        <path d="M31.5 13 5 25l26.5 12L58 25 31.5 13z" fill="#FFF7EF" />
-        <path d="M14 30.5V39c0 4.4 7.8 8 17.5 8s17.5-3.6 17.5-8V30.5l-17.5 8z" fill="#FFF7EF" opacity=".9" />
-      </svg>
+    <div className="app-bg relative min-h-screen">
+      <div className="app-grid pointer-events-none absolute inset-0" />
+      <main className="relative mx-auto flex min-h-screen max-w-5xl flex-col gap-6 px-4 py-8">
+      <header className="card-lift relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
+        <Link
+          href="/panel"
+          className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-bold text-emerald-300 transition hover:bg-emerald-500/20 active:scale-95"
+        >
+          <LayoutGrid className="h-3.5 w-3.5" /> پنل دمو
+        </Link>
+        <div className="float-slow pointer-events-none absolute -top-10 left-6 h-32 w-32 rounded-full bg-emerald-500/10 blur-2xl" />
+        <p className="text-xs tracking-widest text-emerald-400">
+          FIXED BUILD · EXHIBITION CONNECTOR RAG
+        </p>
+        <h1 className="font-display mt-2 text-3xl font-bold text-emerald-50 sm:text-4xl">
+          دستیار هوشمند نمایشگاه نفت و گاز
+        </h1>
+        <p className="mt-2 text-sm leading-7 text-slate-400">
+          Space اصلی با خطای <span className="font-mono text-red-300">Build error</span> متوقف
+          شده بود. این نسخه، همان خط لوله RAG (بارگذاری سند ← تکه‌کردن ← تعبیه‌سازی ← بازیابی ←
+          پاسخ‌دهی) را به‌صورت اجراشدنی روی Next.js + PostgreSQL پیاده کرده و {ISSUES.length} خطای
+          کد پایتون (شامل {fatal} خطای مرگبار) را مستند و اصلاح می‌کند.
+        </p>
+        <div className="mt-4 flex flex-wrap gap-2 text-xs">
+          <Badge label="تکه‌های ایندکس‌شده" value={String(status?.chunks ?? "…")} />
+          <Badge
+            label="موتور پاسخ"
+            value={status?.llm === "huggingface" ? "HF Inference" : "استخراجی (بدون توکن)"}
+          />
+          <Badge label="پایگاه برداری" value="PostgreSQL + cosine" />
+          <Badge label="نقشه" value={`${BOOTHS.filter(b=>b.code).length} غرفه · ${BOOTHS.length} شرکت · ${HALLS.length} سالن`} />
+        </div>
+      </header>
+
+      <nav className="flex gap-2">
+        {(
+          [
+            ["chat", "گفت‌وگو"],
+            ["map", "🗺️ نقشه نمایشگاه"],
+            ["companion", "🎒 همراه نمایشگاه"],
+            ["errors", `🛠️ خطاها (${ISSUES.length})`],
+            ["code", "📄 کد اصلاح‌شده"],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            onClick={() => setTab(key)}
+            className={`card-lift rounded-lg px-4 py-2 text-sm ${
+              tab === key
+                ? "bg-emerald-500 font-semibold text-slate-950"
+                : "bg-slate-900/80 text-slate-300 hover:bg-slate-800"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+
+      {tab === "chat" && (
+        <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+          <div className="mb-3 flex flex-wrap gap-2">
+            {SAMPLES.map((s) => (
+              <button
+                key={s}
+                onClick={() => ask(s)}
+                className="rounded-full border border-slate-700 px-3 py-1 text-xs text-slate-300 hover:border-emerald-500 hover:text-emerald-300"
+              >
+                {s}
+              </button>
+            ))}
+            <button
+              onClick={rebuild}
+              className="rounded-full border border-slate-700 px-3 py-1 text-xs text-slate-400 hover:text-white"
+            >
+              بازسازی ایندکس
+            </button>
+          </div>
+
+          <div className="flex max-h-[520px] flex-col gap-4 overflow-y-auto p-1">
+            {messages.map((m, i) => (
+              <div
+                key={i}
+                className={`flex gap-2 ${m.role === "user" ? "flex-row" : "flex-row-reverse"}`}
+              >
+                <div
+                  className={`mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm ${
+                    m.role === "user" ? "bg-emerald-500/20" : "bg-slate-800"
+                  }`}
+                >
+                  {m.role === "user" ? "🧑" : "🤖"}
+                </div>
+
+                <div className={`max-w-[88%] ${m.role === "user" ? "" : "w-full"}`}>
+                  <div
+                    className={`rounded-2xl px-4 py-3 text-sm leading-7 whitespace-pre-wrap ${
+                      m.role === "user"
+                        ? "bg-emerald-500 text-slate-950"
+                        : "bg-slate-800 text-slate-100"
+                    }`}
+                  >
+                    {m.text}
+                  </div>
+
+                  {m.role === "assistant" && m.engine && (
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px] text-slate-500">
+                      <span className="rounded-full bg-slate-900 px-2 py-0.5">
+                        {m.engine === "huggingface" ? "🧠 مدل زبانی" : "📑 پاسخ استخراجی"}
+                      </span>
+                      <span className="rounded-full bg-slate-900 px-2 py-0.5">⚡ {m.latencyMs}ms</span>
+                      {m.sources && (
+                        <span className="rounded-full bg-slate-900 px-2 py-0.5">
+                          📚 {m.sources.length} سند
+                        </span>
+                      )}
+                      <a
+                        href={whatsappShare(m.text)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 rounded-full border border-[#25D366]/40 bg-[#25D366]/10 px-2 py-0.5 text-[#25D366] transition hover:bg-[#25D366]/20 active:scale-95"
+                      >
+                        <svg viewBox="0 0 24 24" className="h-3 w-3" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2zm5.5 12.4c-.3.7-1.5 1.3-2 1.3-.5.1-1.2.1-1.9-.1-.4-.1-1-.3-1.7-.6-2.9-1.3-4.8-4.2-5-4.4-.1-.2-1.2-1.6-1.2-3s.7-2.1 1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5s.8 1.9.8 2c.1.1.1.3 0 .5-.3.6-.7.9-.5 1.2.7 1.2 1.6 2 2.8 2.6.3.2.5.1.7-.1l.8-1c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.5.3.1.2.1.7-.2 1.6z"/></svg>
+                        واتس‌اپ
+                      </a>
+                      <a
+                        href={telegramShare("https://iranfair.com/map", m.text)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 rounded-full border border-[#29A9EB]/40 bg-[#29A9EB]/10 px-2 py-0.5 text-[#29A9EB] transition hover:bg-[#29A9EB]/20 active:scale-95"
+                      >
+                        <svg viewBox="0 0 24 24" className="h-3 w-3" fill="currentColor"><path d="M21.9 4.3 18.7 19c-.2 1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5 9.1-8.2c.4-.3-.1-.5-.6-.2L6.2 12.7l-4.8-1.5c-1-.3-1-1 .2-1.5l18.9-7.3c.9-.3 1.6.2 1.4 1.9z"/></svg>
+                        تلگرام
+                      </a>
+                      <button
+                        onClick={() => navigator.clipboard?.writeText(m.text)}
+                        className="inline-flex items-center gap-1 rounded-full bg-slate-900 px-2 py-0.5 transition hover:bg-slate-700 active:scale-95"
+                      >
+                        <Copy className="h-3 w-3" /> کپی
+                      </button>
+                    </div>
+                  )}
+
+                  {m.places && m.places.length > 0 && (
+                    <div className="mt-3 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-semibold text-rose-300">
+                          📍 مکان‌یابی شده روی نقشه نمایشگاه ({m.places.length})
+                        </span>
+                        <button
+                          onClick={() => {
+                            setPinned(m.places!.map((x) => x.id));
+                            setTab("map");
+                          }}
+                          className="rounded-full bg-slate-900 px-2 py-0.5 text-[10px] text-emerald-300 hover:bg-slate-700"
+                        >
+                          همه روی نقشه 🛰️
+                        </button>
+                      </div>
+                      {m.places.map((p) => (
+                        <PlaceCard
+                          key={p.id}
+                          place={p}
+                          onShowOnMap={(id) => {
+                            setPinned([id]);
+                            setTab("map");
+                          }}
+                        />
+                      ))}
+                      <MiniPlan ids={m.places.map((p) => p.id)} />
+                    </div>
+                  )}
+
+                  {m.sources && m.sources.length > 0 && (
+                    <details className="mt-2 rounded-xl border border-slate-800 bg-slate-900/50 p-2 text-xs text-slate-400">
+                      <summary className="cursor-pointer text-[11px]">
+                        📚 منابع بازیابی‌شده ({m.sources.length})
+                      </summary>
+                      <ul className="mt-2 space-y-2">
+                        {m.sources.map((s) => (
+                          <li key={s.id} className="rounded-lg bg-slate-950/70 p-2">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-emerald-400">{s.title}</span>
+                              <span className="shrink-0 rounded bg-slate-800 px-1.5 font-mono text-[10px]">
+                                {s.source} · {s.score}
+                              </span>
+                            </div>
+                            <p className="mt-1 line-clamp-3 text-slate-500">{s.content}</p>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                </div>
+              </div>
+            ))}
+            {loading && (
+              <div className="flex flex-row-reverse gap-2">
+                <div className="mt-1 flex h-8 w-8 items-center justify-center rounded-full bg-slate-800 text-sm">
+                  🤖
+                </div>
+                <div className="flex items-center gap-1 rounded-2xl bg-slate-800 px-4 py-4">
+                  {[0, 1, 2].map((d) => (
+                    <span
+                      key={d}
+                      className="h-1.5 w-1.5 animate-bounce rounded-full bg-slate-500"
+                      style={{ animationDelay: `${d * 150}ms` }}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+            <div ref={endRef} />
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              ask(input);
+            }}
+            className="mt-4 flex gap-2"
+          >
+            <input
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="سوال خود را اینجا وارد کنید..."
+              className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm outline-none focus:border-emerald-500"
+            />
+            <button
+              type="submit"
+              disabled={loading}
+              className="rounded-xl bg-emerald-500 px-6 py-3 text-sm font-semibold text-slate-950 disabled:opacity-50"
+            >
+              ارسال
+            </button>
+          </form>
+        </section>
+      )}
+
+      {tab === "map" && (
+        <ExpoMap
+          selected={pinned}
+          onSelect={(code) =>
+            setPinned((p) => (p.length === 1 && p[0] === code ? [] : [code]))
+          }
+        />
+      )}
+
+      {tab === "companion" && (
+        <CompanionDashboard
+          onPin={(ids) => {
+            setPinned(ids);
+            setTab("map");
+          }}
+        />
+      )}
+
+      {tab === "errors" && (
+        <section className="space-y-3">
+          {ISSUES.map((issue) => (
+            <article
+              key={issue.id}
+              className="rounded-xl border border-slate-800 bg-slate-900/60 p-4"
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className={`rounded-md border px-2 py-0.5 text-[11px] uppercase ${SEVERITY[issue.severity]}`}
+                >
+                  {issue.severity}
+                </span>
+                <code className="font-mono text-xs text-slate-400" dir="ltr">
+                  {issue.where}
+                </code>
+              </div>
+              <p className="mt-2 text-sm text-slate-200">{issue.problem}</p>
+              <pre
+                dir="ltr"
+                className="mt-2 overflow-x-auto rounded-lg bg-slate-950 p-3 text-xs text-red-300"
+              >
+                {issue.error}
+              </pre>
+              <p className="mt-2 text-sm text-emerald-300">✔ {issue.fix}</p>
+            </article>
+          ))}
+        </section>
+      )}
+
+      {tab === "code" && (
+        <section className="space-y-4">
+          <CodeCard title="app.py (اصلاح‌شده)" href="/api/fixed-code?file=app" code={FIXED_APP_PY} />
+          <CodeCard
+            title="requirements.txt (اصلاح‌شده)"
+            href="/api/fixed-code?file=requirements"
+            code={FIXED_REQUIREMENTS}
+          />
+        </section>
+      )}
+
+      <footer className="pb-6 text-center text-xs text-slate-600">
+        برای فعال‌سازی پاسخ‌دهی با مدل زبانی، متغیر محیطی <code>HF_TOKEN</code> را ست کنید؛
+        در غیر این‌صورت پاسخ استخراجی از اسناد بازگردانده می‌شود.
+      </footer>
+      </main>
+    </div>
+  );
+}
+
+function Badge({ label, value }: { label: string; value: string }) {
+  return (
+    <span className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5">
+      <span className="text-slate-500">{label}: </span>
+      <span className="font-semibold text-emerald-300">{value}</span>
     </span>
   );
 }
 
-export default function HomePage() {
-  const [scrolled, setScrolled] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [q, setQ] = useState("");
-  const [openEps, setOpenEps] = useState<Set<number>>(new Set());
-  const [msg, setMsg] = useState("");
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
-    window.addEventListener("scroll", onScroll);
-    const io = new IntersectionObserver(
-      (es) => es.forEach((en) => { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } }),
-      { threshold: 0.12 }
-    );
-    document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
-    return () => { window.removeEventListener("scroll", onScroll); io.disconnect(); };
-  }, [q]);
-
-  const list = !q.trim()
-    ? businesses
-    : businesses.filter((b) => b.name.includes(q.trim()) || b.items.some((t) => t.includes(q.trim())));
-  const pct = Math.round((openEps.size / episodes.length) * 100);
-
+function CodeCard({ title, href, code }: { title: string; href: string; code: string }) {
   return (
-    <div className="digisite">
-      {/* ======= HEADER ======= */}
-      <header className={`ds-header${scrolled ? " scrolled" : ""}`}>
-        <div className="container header-inner">
-          <Link href="/" className="logo"><LogoMark /> دیجی‌آموزش</Link>
-          <nav className={`main-nav${menuOpen ? " open" : ""}`} id="mainNav" onClick={(e) => { if ((e.target as HTMLElement).tagName === "A") setMenuOpen(false); }}>
-            <a href="#path">مسیر رشد</a>
-            <a href="#businesses">حوزه‌های کسب‌وکار</a>
-            <a href="#course">ساختار دوره</a>
-            <Link href="/blog">وبلاگ</Link>
-            <Link href="/video">استودیوی ویدیو</Link>
-            <Link href="/academy">آکادمی</Link>
-          </nav>
-          <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-            <Link href="/login" className="btn btn-ghost btn-header" style={{ padding: "10px 20px" }}>ورود</Link>
-            <Link href="/register" className="btn btn-primary btn-header">ثبت‌نام</Link>
-          </div>
-          <button className="menu-toggle" aria-label="منو" onClick={() => setMenuOpen((v) => !v)}>☰</button>
-        </div>
-      </header>
-
-      {/* ======= HERO ======= */}
-      <section className="hero">
-        <div className="blob blob-1"></div>
-        <div className="blob blob-2"></div>
-        <div className="blob blob-3"></div>
-        <div className="container hero-grid">
-          <div>
-            <span className="hero-badge"><span className="dot"></span> دیجی‌آموزش؛ آکادمی دیجیتال کسب‌وکارهای خانگی با هوش مصنوعی</span>
-            <h1>کسب‌وکار خانگی‌ات را <br />از صفر تا <span className="hl">فروش آنلاین</span> پیش ببر</h1>
-            <p className="lead">برای هر کسب‌وکار خانگی یک مسیر آموزشی کامل می‌سازیم: یادگیری مهارت، استفاده از هوش مصنوعی، ساخت برند، تولید محتوا و فروش آنلاین؛ همه مرحله‌به‌مرحله.</p>
-            <div className="hero-cta">
-              <a href="#businesses" className="btn btn-primary">حوزه‌ات را انتخاب کن 🚀</a>
-              <Link href="/video" className="btn btn-ghost">🎬 استودیوی ویدیو</Link>
-            </div>
-            <div className="hero-stats">
-              <div className="stat"><b>۱۵+</b><span>حوزهٔ کسب‌وکار خانگی</span></div>
-              <div className="stat"><b>۱۰</b><span>قسمت در هر دوره</span></div>
-              <div className="stat"><b>۵</b><span>مرحلهٔ مسیر رشد</span></div>
-            </div>
-          </div>
-          <div className="hero-media">
-            <div className="chip chip-1"><span className="icos" style={{ background: "var(--primary-soft)" }}>✨</span> ایده‌پردازی با AI</div>
-            <div className="chip chip-2"><span className="icos" style={{ background: "var(--teal-soft)" }}>🎬</span> ریلز و استوری</div>
-            <div className="chip chip-3"><span className="icos" style={{ background: "var(--coral-soft)" }}>🛒</span> فروش آنلاین</div>
-            <div className="frame"><img src={HERO_IMG} alt="کسب‌وکار خانگی با هوش مصنوعی" width={1100} height={684} fetchPriority="high" /></div>
-          </div>
-        </div>
-      </section>
-
-      {/* ======= PATH ======= */}
-      <section className="block" id="path">
-        <div className="container">
-          <div className="sec-head reveal">
-            <span className="sec-tag">مدل آموزشی</span>
-            <h2>مسیر ۵ مرحله‌ای رشد برای هر کسب‌وکار</h2>
-            <p>هر دوره دقیقاً همین مسیر را طی می‌کند؛ از یادگیری مهارت تا زمان فروش. نتیجه؟ فقط تولید محتوا یاد نمی‌گیری، یک کسب‌وکار کامل راه می‌اندازی.</p>
-          </div>
-          <div className="path">
-            {STEPS.map((s, i) => (
-              <div className="step reveal" key={s.t} style={{ "--step-color": s.c, "--step-soft": s.s } as CSSProperties}>
-                {i > 0 && <span className="conn">◀</span>}
-                <div className="num">{toFa(i + 1)}</div>
-                <h3>{s.t}</h3>
-                <p>{s.d}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ======= BUSINESSES ======= */}
-      <section className="block" id="businesses" style={{ background: "var(--bg-soft)" }}>
-        <div className="container">
-          <div className="sec-head reveal">
-            <span className="sec-tag coral">۱۵ حوزهٔ آماده</span>
-            <h2>برای کدام کسب‌وکار خانگی دوره می‌خواهی؟</h2>
-            <p>برای هر حوزه، آموزش‌های مخصوص خودش بر پایهٔ هوش مصنوعی طراحی شده است؛ جست‌وجو کن و حوزه‌ات را پیدا کن.</p>
-          </div>
-          <div className="tools-bar reveal">
-            <div className="search-box">
-              <input type="text" value={q} onChange={(e) => setQ(e.target.value)} placeholder="جست‌وجو… مثلاً کیک، شمع، خیاطی" />
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
-            </div>
-          </div>
-          <div className="biz-grid">
-            {list.map((b, i) => {
-              const [c, soft] = PALETTE[businesses.indexOf(b) % PALETTE.length] as string[];
-              return (
-                <div className="biz-card reveal in" key={b.name} style={{ "--card-color": c, "--card-soft": soft } as CSSProperties}>
-                  <div className="biz-icon">{b.icon}</div>
-                  <h3>{b.name}<span className="ai-note">با AI</span></h3>
-                  <ul>{b.items.map((t) => <li key={t}>{t}</li>)}</ul>
-                </div>
-              );
-            })}
-          </div>
-          <p className={`no-result${list.length === 0 ? " show" : ""}`}>موردی پیدا نشد؛ کلمهٔ دیگری را امتحان کن 🙂</p>
-        </div>
-      </section>
-
-      {/* ======= COURSE ======= */}
-      <section className="block" id="course">
-        <div className="container">
-          <div className="sec-head reveal">
-            <span className="sec-tag teal">ساختار هر دوره</span>
-            <h2>۱۰ قسمت؛ از آشنایی تا توسعه</h2>
-            <p>برای هر کسب‌وکار یک دورهٔ ۸ تا ۱۰ قسمتی می‌سازیم. روی هر قسمت بزن تا ببینی داخلش چه خبر است.</p>
-          </div>
-          <div className="course-wrap">
-            {episodes.map((e, i) => (
-              <div className={`episode reveal${openEps.has(i) ? " open done" : ""}`} key={e.t}>
-                <div className="ep-num">{toFa(i + 1)}</div>
-                <div className="ep-body">
-                  <div className="ep-head" onClick={() => setOpenEps((prev) => { const n = new Set(prev); n.has(i) ? n.delete(i) : n.add(i); return n; })}>
-                    <h3>{e.t}</h3>
-                    <span className="arrow">▾</span>
-                  </div>
-                  <div className="ep-desc"><p>{e.d}</p></div>
-                </div>
-              </div>
-            ))}
-          </div>
-          <div className="course-actions reveal">
-            <div className="progress-pill">
-              <span>پیش‌نمایش مسیر یادگیری:</span>
-              <span className="progress-bar"><i style={{ width: pct + "%" }}></i></span>
-              <b style={{ color: "var(--primary)" }}>{toFa(pct)}٪</b>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ======= BLOG PREVIEW ======= */}
-      <section className="block" id="blog">
-        <div className="container">
-          <div className="sec-head reveal">
-            <span className="sec-tag coral">وبلاگ آموزشی</span>
-            <h2>برای هر کسب‌وکار، یک راهنمای عملی</h2>
-            <p>در وبلاگ برای هر حوزه می‌گوییم دقیقاً چه آموزش‌هایی لازم داری، با چه تکنیک‌هایی محتوا بسازی و سایتت را چطور راه بیندازی.</p>
-          </div>
-          <div className="blog-grid">
-            {FEATURED.map((f) => (
-              <Link className="post-card reveal" href={f.href} key={f.href} style={{ "--card-color": f.c, "--card-soft": f.s } as CSSProperties}>
-                <span className="p-tag">{f.tag}</span>
-                <h3>{f.t}</h3>
-                <p>{f.p}</p>
-                <div className="p-meta"><span>⏱ {f.m} دقیقه مطالعه</span><b>خواندن راهنما ←</b></div>
-              </Link>
-            ))}
-          </div>
-          <div className="blog-cta reveal">
-            <Link href="/blog" className="btn btn-primary">مشاهدهٔ همهٔ ۱۸ راهنما 📚</Link>
-            <Link href="/video" className="btn btn-ghost" style={{ marginInlineStart: 10 }}>🎬 استودیوی ویدیو</Link>
-          </div>
-        </div>
-      </section>
-
-      {/* ======= WHY ======= */}
-      <section className="block" id="why">
-        <div className="container">
-          <div className="why reveal">
-            <span className="sec-tag" style={{ background: "rgba(255,255,255,.14)", color: "#FFC86B" }}>چرا این مدل؟</span>
-            <h2>نه فقط آموزش؛ راه‌اندازی کامل کسب‌وکار</h2>
-            <p>این ساختار باعث می‌شود هر شرکت‌کننده فقط تولید محتوا یاد نگیرد، بلکه از صفر تا راه‌اندازی و بازاریابی یک کسب‌وکار خانگی را مرحله‌به‌مرحله تجربه کند.</p>
-            <div className="why-grid">
-              <div className="why-card">
-                <div className="w-ico"><svg viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8" /></svg></div>
-                <h3>هم‌راستا با پلتفرم آموزش و تولید محتوا</h3>
-                <p>این رویکرد دقیقاً با پروژه‌ای که برای پلتفرم آموزش و تولید محتوا در ذهن داری هم‌خوانی دارد و روی همان زیرساخت سوار می‌شود.</p>
-              </div>
-              <div className="why-card">
-                <div className="w-ico"><svg viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7l9-4 9 4-9 4-9-4z" /><path d="M3 12l9 4 9-4" /><path d="M3 17l9 4 9-4" /></svg></div>
-                <h3>قابل تکرار برای هر حوزه</h3>
-                <p>یک قالب ثابت ۵ مرحله‌ای و ۱۰ قسمتی که برای هر کسب‌وکار خانگی فقط با محتوای تخصصی همان حوزه پر می‌شود.</p>
-              </div>
-              <div className="why-card">
-                <div className="w-ico"><svg viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 17l6-6 4 4 8-8" /><path d="M14 7h7v7" /></svg></div>
-                <h3>خروجی واقعی، نه تئوری</h3>
-                <p>در پایان هر دوره، شرکت‌کننده برند، پیج، محتوا و اولین سفارش‌هایش را دارد؛ یعنی نتیجهٔ ملموس و قابل لمسی.</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ======= CTA ======= */}
-      <section className="block" id="cta">
-        <div className="container">
-          <div className="cta-box reveal">
-            <span className="sec-tag coral">عضویت در دیجی‌آموزش</span>
-            <h2>آماده‌ای کسب‌وکارت رشد کند؟</h2>
-            <p>ثبت‌نام کن و جزو اولین افرادی باش که دورهٔ ۱۰ قسمتی کسب‌وکار خانگی‌شان با هوش مصنوعی را تجربه می‌کنند.</p>
-            <form className="cta-form" onSubmit={(e) => { e.preventDefault(); setMsg("عالی! حالا با ثبت‌نام واقعی حسابت را بساز 🎉"); }}>
-              <input type="text" id="nameInput" placeholder="نام و حوزهٔ کسب‌وکارت…" required />
-              <input type="email" id="emailInput" placeholder="ایمیل یا شماره تماس" required />
-              <button type="submit" className="btn btn-primary">ثبت در لیست انتظار</button>
-            </form>
-            <p className="form-msg">{msg}</p>
-            <p className="cta-note">یا مستقیم <Link href="/register" style={{ color: "var(--primary)", fontWeight: 700 }}>حساب کاربری</Link> بساز 💜</p>
-          </div>
-        </div>
-      </section>
-
-      {/* ======= FOOTER ======= */}
-      <footer className="ds-footer">
-        <div className="container">
-          <Link href="/" className="logo"><LogoMark /> دیجی‌آموزش</Link>
-          <div className="foot-links">
-            <a href="#path">مسیر رشد</a>
-            <a href="#businesses">حوزه‌ها</a>
-            <a href="#course">ساختار دوره</a>
-            <Link href="/blog">وبلاگ</Link>
-            <Link href="/video">استودیوی ویدیو</Link>
-            <Link href="/register">ثبت‌نام</Link>
-          </div>
-          <p>دیجی‌آموزش 🎓 آکادمی دیجیتال کسب‌وکارهای خانگی — از ایده تا برند آنلاین</p>
-        </div>
-      </footer>
+    <div className="rounded-xl border border-slate-800 bg-slate-900/60">
+      <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
+        <h3 className="text-sm font-semibold">{title}</h3>
+        <a
+          href={href}
+          className="rounded-lg bg-slate-800 px-3 py-1 text-xs text-emerald-300 hover:bg-slate-700"
+        >
+          دانلود
+        </a>
+      </div>
+      <pre
+        dir="ltr"
+        className="max-h-[520px] overflow-auto p-4 text-xs leading-6 text-slate-300"
+      >
+        {code}
+      </pre>
     </div>
   );
 }

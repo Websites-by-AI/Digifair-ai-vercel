@@ -1,17 +1,35 @@
+import { Lalezar, Vazirmatn } from "next/font/google";
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
 import "./globals.css";
 
+const vazir = Vazirmatn({
+  subsets: ["arabic"],
+  weight: ["300", "400", "500", "700", "800"],
+  variable: "--font-vazir",
+  display: "swap",
+});
+
+const lalezar = Lalezar({
+  subsets: ["arabic"],
+  weight: ["400"],
+  variable: "--font-lalezar",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
-  title: "دیجی‌آموزش | آکادمی دیجیتال کسب‌وکارهای خانگی با هوش مصنوعی",
+  title: "Exhibition Connector RAG — fixed build",
   description:
-    "برای هر کسب‌وکار خانگی یک مسیر آموزشی کامل: یادگیری مهارت، استفاده از هوش مصنوعی، ساخت برند، تولید محتوا و فروش آنلاین. دورهٔ ۱۰ قسمتی برای ۱۵ حوزه + وبلاگ و استودیوی ویدیو.",
+    "دستیار RAG نمایشگاه بین‌المللی نفت و گاز تهران با نقشه واقعی، مکان‌یابی شرکت‌ها و اشتراک‌گذاری تلگرام/واتس‌اپ",
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default function RootLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="fa" dir="rtl">
-      <body className="bg-gray-50 text-gray-900 antialiased font-sans">
+      <body
+        className={`${vazir.variable} ${lalezar.variable} min-h-screen bg-slate-950 text-slate-100 antialiased`}
+      >
         {children}
       </body>
     </html>

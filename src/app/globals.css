@@ -1,59 +1,46 @@
 @import "tailwindcss";
 
-@theme {
-  --color-primary-50: #eff6ff;
-  --color-primary-100: #dbeafe;
-  --color-primary-200: #bfdbfe;
-  --color-primary-300: #93c5fd;
-  --color-primary-400: #60a5fa;
-  --color-primary-500: #3b82f6;
-  --color-primary-600: #2563eb;
-  --color-primary-700: #1d4ed8;
-  --color-primary-800: #1e40af;
-  --color-primary-900: #1e3a8a;
+body {
+  font-family: var(--font-vazir), system-ui, sans-serif;
 }
 
-/* Scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-}
-::-webkit-scrollbar-track {
-  background: #f1f5f9;
-}
-::-webkit-scrollbar-thumb {
-  background: #94a3b8;
-  border-radius: 3px;
+.font-display {
+  font-family: var(--font-lalezar), var(--font-vazir), sans-serif;
+  letter-spacing: 0.01em;
 }
 
-/* Custom animations */
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+/* ambient layered backdrop */
+.app-bg {
+  background:
+    radial-gradient(60rem 30rem at 85% -10%, rgba(16, 185, 129, 0.09), transparent 60%),
+    radial-gradient(50rem 28rem at 0% 100%, rgba(244, 63, 94, 0.07), transparent 60%),
+    radial-gradient(40rem 24rem at 50% 40%, rgba(56, 189, 248, 0.05), transparent 65%),
+    #020617;
 }
 
-@keyframes slideIn {
-  from { transform: translateX(100%); }
-  to { transform: translateX(0); }
+.app-grid {
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, #000 30%, transparent 80%);
 }
 
-.animate-fadeIn {
-  animation: fadeIn 0.3s ease-out;
+@keyframes float-slow {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+.float-slow { animation: float-slow 7s ease-in-out infinite; }
+
+.card-lift {
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+.card-lift:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 32px -12px rgba(16, 185, 129, 0.25);
 }
 
-.animate-slideIn {
-  animation: slideIn 0.3s ease-out;
-}
-
-/* Status badges */
-.badge-pending { @apply bg-yellow-100 text-yellow-800; }
-.badge-in_progress { @apply bg-blue-100 text-blue-800; }
-.badge-review { @apply bg-purple-100 text-purple-800; }
-.badge-completed, .badge-done { @apply bg-green-100 text-green-800; }
-.badge-cancelled { @apply bg-red-100 text-red-800; }
-.badge-todo { @apply bg-gray-100 text-gray-800; }
-
-/* Priority badges */
-.priority-low { @apply bg-gray-100 text-gray-700; }
-.priority-medium { @apply bg-yellow-100 text-yellow-700; }
-.priority-high { @apply bg-orange-100 text-orange-700; }
-.priority-urgent { @apply bg-red-100 text-red-700; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover { background: #334155; }
+::-webkit-scrollbar-track { background: transparent; }
