@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa-IR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#dc2626">
+<meta name="description" content="درباره دیجی‌فیر — سفیر تحول در صنعت نمایشگاهی ایران">
+<title>درباره ما — دیجی‌فیر</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800;900&display=swap">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<div id="df-header"></div>
+
+<section class="df-pagehero">
+  <div class="df-container">
+    <div class="df-crumb"><a href="index.html">خانه</a> / <span>درباره ما</span></div>
+    <h1>درباره دیجی‌فیر</h1>
+    <p>سفیر تحول در صنعت نمایشگاهی ایران</p>
+  </div>
+</section>
+
+<section class="df-section">
+  <div class="df-container">
+    <div class="df-prose">
+      <div class="df-quote">«دیجی‌فیر، سفیر تحول در صنعت نمایشگاهی ایران»</div>
+
+      <p>
+        دیجی‌فیر با هدف دیجیتالی‌کردن تجربه مشارکت در رویدادها و نمایشگاه‌ها — به‌ویژه نمایشگاه بین‌المللی تهران —
+        متولد شد. با استفاده از ابزارهای نوین ارتباطی و داده‌محور، دیجی‌فیر امکان کشف خدمات، مقایسه‌ی قیمت، سفارش آنلاین
+        و هماهنگی اجرایی را در اختیار کسب‌وکارها قرار می‌دهد.
+      </p>
+      <p>
+        ما می‌دانیم برگزاری یک غرفه موفق، نیازمند ده‌ها هماهنگی موازی است؛ از ساخت غرفه و تجهیزات تا پذیرایی و پوشش
+        رسانه‌ای. دیجی‌فیر همه این خدمات را در یک بستر واحد جمع کرده تا غرفه‌داران با خیال راحت روی بازدیدکننده
+        و فروش خود تمرکز کنند.
+      </p>
+
+      <h2>چهار ستون دیجی‌فیر</h2>
+      <div class="df-pillars" id="df-pillars"></div>
+
+      <h2 style="margin-top:34px">چرا دیجی‌فیر؟</h2>
+      <ul>
+        <li>شبکه گسترده‌ای از تأمین‌کنندگان معتبر و فعال در حوزه نمایشگاه‌های داخلی</li>
+        <li>قیمت‌گذاری شفاف و امکان مقایسه خدمات پیش از سفارش</li>
+        <li>هماهنگی اجرایی یکپارچه: ثبت سفارش، زمان‌بندی تحویل و تسویه پس از انجام کار</li>
+        <li>پشتیبانی اختصاصی در طول رویداد؛ از چیدمان غرفه تا جمع‌بندی</li>
+        <li>صرفه‌جویی در زمان، هزینه و انرژی مدیران بازاریابی و فروش</li>
+      </ul>
+
+      <h2>تیم ما بود</h2>
+      <p>
+        دیجی‌فیر محصولی از «شرکت گواه گستر جهان نما» است؛ تیمی از متخصصان صنعت نمایشگاهی و فناوری اطلاعات که سال‌هاست
+        در کنار برگزارکنندگان و غرفه‌داران سنگین‌ترین رویدادهای کشور ایستاده‌اند.
+      </p>
+      <p>
+        برای آشنایی بیشتر با نحوه کار ما، <a href="rules.html" style="color:var(--red);font-weight:800">آیین‌نامه استفاده از خدمات</a> را بخوانید یا از طریق
+        <a href="contact.html" style="color:var(--red);font-weight:800">صفحه تماس</a> با کارشناسان ما صحبت کنید.
+      </p>
+    </div>
+  </div>
+</section>
+
+<div id="df-footer"></div>
+<div id="df-floating"></div>
+<div id="df-cart-root"></div>
+<div id="df-results" style="display:none"></div>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="assets/js/ai.js"></script>
+<script>
+  DF.boot("درباره ما");
+  document.getElementById("df-pillars").innerHTML = DF_DATA.PILLARS.map(function (p) {
+    return '<div class="df-pillar">' + DF.icon(p.icon) +
+      "<h3>" + p.title + "</h3><p>" + p.desc + "</p></div>";
+  }).join("");
+</script>
+</body>
+</html>

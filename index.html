@@ -1,29 +1,135 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html dir="rtl" lang="fa-IR">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>دیجی‌فیر - لندینگ پایه Vercel - Node+Python - fa پیش‌فرض</title>
-<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700;900&display=swap" rel="stylesheet">
-<script src="https://cdn.tailwindcss.com"></script>
-<script>tailwind.config={theme:{extend:{colors:{brand:'#EF4056',ink:'#0E0E10',sand:'#F7F5F0'}}}}</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#dc2626">
+<meta name="description" content="دیجی‌فیر — وب سایت تخصصی تامین خدمات و کالا های مورد نیاز برای تمامی رویدادها">
+<title>دیجی‌فیر — پلتفرم خرید و فروش آنلاین خدمات رویداد</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800;900&display=swap">
+<link rel="stylesheet" href="assets/css/style.css">
 </head>
-<body class="bg-sand text-ink p-6">
-<div class="max-w-[760px] mx-auto bg-white rounded-[32px] border p-8">
-  <div class="flex items-center gap-3"><div class="w-9 h-9 rounded-full bg-black text-white flex items-center justify-center font-black">▲</div><p class="font-black">VERCEL BASIC LANDING</p><span class="mr-auto px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border text-[11px]">Node+Python • fa-IR • بدون فولدر اضافه</span></div>
-  <h1 class="mt-6 text-[32px] font-black leading-tight">لندینگ پایه Vercel<br><span class="text-brand">Node.js + Python هر دو روی Vercel</span></h1>
-  <p class="mt-3 text-[13px] leading-7 text-zinc-600">این فقط یک لندینگ ساده برای تست و مقایسه است — بدون فولدر اضافی تو app — فقط index.html + api/ + vercel.json — زبان پیش‌فرض فارسی، رنگ مشابه #EF4056 ولی دیزاین کپی‌رایت سیف.</p>
-  <div class="mt-6 grid grid-cols-3 gap-3">
-    <div class="p-4 rounded-2xl bg-sand border text-center"><p class="font-black">Node</p><p class="text-[11px]">nodejs20.x</p><p class="text-[10px] mono">/api/index.js</p></div>
-    <div class="p-4 rounded-2xl bg-sand border text-center"><p class="font-black">Python</p><p class="text-[11px]">python3.9</p><p class="text-[10px] mono">/api/python/ot_scrape.py</p></div>
-    <div class="p-4 rounded-2xl bg-sand border text-center"><p class="font-black">DB</p><p class="text-[11px]">Postgres پیش‌فرض</p><p class="text-[10px] mono">بدون تغییر متغیر</p></div>
+<body>
+<div id="df-header"></div>
+
+<!-- Hero -->
+<section class="df-hero">
+  <div class="df-hero-in">
+    <span class="df-hero-kicker"><span class="df-ic-sm"></span> سفیر تحول در صنعت نمایشگاهی ایران</span>
+    <h1>هرچه برای رویدادت لازم داری<br>از غرفه تا پذیرایی — یک جا، آنلاین</h1>
+    <p>شبکه‌ای از تأمین‌کنندگان معتبر خدمات و کالاهای نمایشگاهی: کشف خدمات، مقایسهٔ قیمت، سفارش آنلاین و هماهنگی اجرایی — مخصوص کسب‌وکارهای حاضر در رویدادها و نمایشگاه بین‌المللی تهران.</p>
+    <div class="df-hero-cta">
+      <a href="categories.html" class="df-btn df-btn-white df-btn-lg">کشف دسته‌بندی‌ها</a>
+      <a href="contact.html" class="df-btn df-btn-outline-w df-btn-lg">درخواست مشاوره رایگان</a>
+    </div>
+    <div class="df-hero-stats">
+      <div><b id="df-stat-cats">۸</b><span>دسته‌بندی تخصصی</span></div>
+      <div><b id="df-stat-products">۲۴</b><span>خدمت و کالای فعال</span></div>
+      <div><b>۲۴/۷</b><span>پاسخ‌گویی آنلاین</span></div>
+      <div><b>۱۰۰٪</b><span>تأمین‌کنندگان احرازشده</span></div>
+    </div>
   </div>
-  <div class="mt-6 flex flex-wrap gap-2">
-    <a href="/api" class="h-11 px-6 rounded-full bg-ink text-white font-bold text-[13px] flex items-center">تست API Node</a>
-    <a href="/api/python/ot_scrape" class="h-11 px-6 rounded-full bg-brand text-white font-bold text-[13px] flex items-center">تست API Python</a>
-    <a href="/api/db-test" class="h-11 px-6 rounded-full border font-bold text-[13px] flex items-center">تست DB بدون تغییر</a>
+</section>
+
+<!-- Pillars -->
+<section class="df-section">
+  <div class="df-container">
+    <div class="df-sec-head">
+      <h2>چرا دیجی‌فیر؟ <small>همه‌چیز روی چهار ستون</small></h2>
+    </div>
+    <div class="df-pillars" id="df-pillars"></div>
   </div>
-  <p class="mt-6 text-[10px] mono p-3 rounded-xl bg-zinc-900 text-white">© گواه گستر • Enamad DF-ENM-1404-8821 • Vercel Basic Landing • fa-IR • کپی‌رایت سیف • بدون فولدر اضافه app</p>
-</div>
+</section>
+
+<!-- Categories -->
+<section class="df-section" style="padding-top:0">
+  <div class="df-container">
+    <div class="df-sec-head">
+      <h2>دسته‌بندی‌ها <small>تأمین خدمات و کالا برای تمامی رویدادها</small></h2>
+      <a class="df-sec-link" href="categories.html">مشاهده همه ←</a>
+    </div>
+    <div class="df-cat-grid" id="df-cats"></div>
+  </div>
+</section>
+
+<!-- Featured products -->
+<section class="df-section" style="padding-top:0">
+  <div class="df-container">
+    <div class="df-sec-head">
+      <h2>پیشنهادهای منتخب <small>محبوب‌ترین خدمات رویدادها</small></h2>
+    </div>
+    <div class="df-grid" id="df-featured"></div>
+  </div>
+</section>
+
+<!-- مدرسه دیجی‌فیر (RAG) -->
+<section class="df-section" style="padding-top:0">
+  <div class="df-container">
+    <div class="df-panel" style="padding:34px 28px">
+      <div class="df-sec-head" style="align-items:flex-start;gap:16px;flex-wrap:wrap">
+        <h2>📚 مدرسه دیجی‌فیر <small>آموزش نمایشگاه‌گری با چت‌بات RAG</small></h2>
+        <a class="df-sec-link" href="tutor.html">ورود به مدرسه ←</a>
+      </div>
+      <div style="display:grid;gap:18px;grid-template-columns:1fr;align-items:center">
+        <p style="color:var(--ink-2);font-size:13.5px;line-height:2.1">
+          استاد آموزشی ما سؤال‌های تو را <b>از روی متن کامل کتاب‌های آموزشی دیجی‌فیر</b> پاسخ می‌دهد — از انتخاب جای غرفه
+          و نورپردازی تا تقویم نمایشگاه‌های ۱۴۰۵ و راهنمای سالن‌های محل دائمی؛ و <b>نام کتاب و فصل منبع</b> هر جواب را
+          هم نشان می‌دهد. همان حباب چت پایین-چپ سایت هم سوئیچ «📚 آموزش RAG» دارد.
+        </p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <a class="df-btn df-btn-red df-btn-md" href="tutor.html">✨ شروع گفت‌وگو با استاد</a>
+          <a class="df-btn df-btn-outline df-btn-md" href="tutor.html">مرور کتاب‌ها و PDFها</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="df-section" style="padding-top:0">
+  <div class="df-container">
+    <div class="df-panel" style="text-align:center;padding:44px 26px;background:linear-gradient(135deg,#fff 60%,var(--red-faint))">
+      <h2 style="font-weight:900;font-size:20px">رویداد داری؟ از همین حالا برنامه‌ریزی کن</h2>
+      <p style="color:var(--zinc);font-size:13.5px;margin-top:8px">درخواست تو را طی چند ساعت بررسی می‌کنیم و بهترین تأمین‌کننده‌ها را با قیمت رقابتی معرفی می‌کنیم.</p>
+      <div class="df-hero-cta" style="margin-top:20px">
+        <a class="df-btn df-btn-red df-btn-md" href="contact.html">تماس با کارشناس</a>
+        <a class="df-btn df-btn-outline df-btn-md" href="search.html">جستجوی خدمات</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div id="df-footer"></div>
+<div id="df-floating"></div>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="assets/js/ai.js"></script>
+<script>
+  DF.boot("خانه");
+  var D = DF_DATA;
+
+  // Pillars
+  document.getElementById("df-pillars").innerHTML = D.PILLARS.map(function (p) {
+    return '<div class="df-pillar">' + DF.icon(p.icon) + "<h3>" + p.title + "</h3><p>" + p.desc + "</p></div>";
+  }).join("");
+
+  // Categories
+  document.getElementById("df-cats").innerHTML = D.CATEGORIES.map(function (c) {
+    var n = D.byCat(c.id).length;
+    return '<a class="df-cat-card" href="category.html?cat=' + c.id + '">' +
+      '<span class="df-cat-ic">' + DF.icon(c.icon) + "</span>" +
+      "<h3>" + c.title + "</h3><p>" + c.desc + "</p>" +
+      '<span class="df-cat-count">' + DF.fanum(n) + ' خدمت فعال</span></a>';
+  }).join("");
+
+  // Stats
+  document.getElementById("df-stat-cats").textContent = DF.fanum(D.CATEGORIES.length);
+  document.getElementById("df-stat-products").textContent = DF.fanum(D.PRODUCTS.length);
+
+  // Featured (badge items first)
+  var feat = D.PRODUCTS.filter(function (p) { return p.badge; }).concat(D.PRODUCTS.filter(function (p) { return !p.badge; })).slice(0, 6);
+  document.getElementById("df-featured").innerHTML = feat.map(DF.cardHtml).join("");
+</script>
 </body>
 </html>

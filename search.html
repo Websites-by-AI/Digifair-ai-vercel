@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa-IR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#dc2626">
+<meta name="description" content="جستجوی خدمات و کالاها — دیجی‌فیر">
+<title>جستجو — دیجی‌فیر</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800;900&display=swap">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<div id="df-header"></div>
+
+<section class="df-pagehero">
+  <div class="df-container">
+    <div class="df-crumb"><a href="index.html">خانه</a> / <span>جستجو</span></div>
+    <h1>جستجو</h1>
+    <p id="df-qecho">عبارت مورد نظر را بنویسید: نام خدمت، کالا یا دسته‌بندی.</p>
+  </div>
+</section>
+
+<section class="df-section">
+  <div class="df-container">
+    <form class="df-search" action="search.html" method="get" role="search" style="max-width:560px;margin-bottom:26px">
+      <span id="df-sic"></span>
+      <input name="q" id="df-q" placeholder="مثلاً غرفه، ویدئووال، کترینگ، مترجم…">
+      <button type="submit">جستجو</button>
+    </form>
+    <p class="df-count" id="df-count"></p>
+    <div class="df-grid" id="df-results"></div>
+  </div>
+</section>
+
+<div id="df-footer"></div>
+<div id="df-floating"></div>
+<div id="df-cart-root"></div>
+<div id="df-results" style="display:none"></div>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="assets/js/ai.js"></script>
+<script>
+  DF.boot("جستجو");
+  var D = DF_DATA;
+  document.getElementById("df-sic").innerHTML = DF.icon("search", "df-ic-sm df-search-ic");
+
+  var q = new URLSearchParams(location.search).get("q") || "";
+  document.getElementById("df-q").value = q;
+  document.getElementById("df-qecho").textContent = q
+    ? "نتایج جستجو برای «" + q + "»"
+    : "عبارت مورد نظر را بنویسید: نام خدمت، کالا یا دسته‌بندی.";
+  if (q) document.title = "جستجوی «" + q + "» — دیجی‌فیر";
+
+  var res = D.search(q);
+  var host = document.getElementById("df-results");
+  document.getElementById("df-count").textContent = q
+    ? DF.fanum(res.length) + " نتیجه یافت شد."
+    : "";
+
+  if (!q) {
+    host.innerHTML = "";
+  } else if (!res.length) {
+    host.innerHTML = '<div class="df-empty" style="grid-column:1/-1">' + DF.icon("search") +
+      "<h3>نتیجه‌ای یافت نشد</h3><p>عبارت دیگری امتحان کنید یا از دسته‌بندی‌ها استفاده کنید.</p>" +
+      '<a class="df-btn df-btn-red df-btn-md" href="categories.html">دسته‌بندی‌ها</a></div>';
+  } else {
+    host.innerHTML = res.map(DF.cardHtml).join("");
+  }
+</script>
+</body>
+</html>

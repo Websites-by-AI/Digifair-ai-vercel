@@ -1,6 +1,18 @@
 {
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "nextjs",
-  "buildCommand": "npx drizzle-kit push --force && npm run build",
-  "installCommand": "npm install"
+  "version": 2,
+  "functions": {
+    "api/index.py": {
+      "maxDuration": 60,
+      "memory": 3008,
+      "includeFiles": "{data/**,kb/**}"
+    }
+  },
+  "env": {
+    "AI_API_URL": "https://openrouter.ai/api/v1/chat/completions",
+    "AI_MODEL": "openai/gpt-oss-20b:free"
+  },
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "/api/index.py" }
+  ],
+  "github": { "silent": true }
 }

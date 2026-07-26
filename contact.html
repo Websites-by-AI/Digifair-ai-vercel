@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa-IR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#dc2626">
+<meta name="description" content="تماس با دیجی‌فیر — تلفن، واتس‌اپ، تلگرام، اینستاگرام">
+<title>تماس با ما — دیجی‌فیر</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800;900&display=swap">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<div id="df-header"></div>
+
+<section class="df-pagehero">
+  <div class="df-container">
+    <div class="df-crumb"><a href="index.html">خانه</a> / <span>تماس با ما</span></div>
+    <h1>تماس با ما</h1>
+    <p>آماده همکاری با شما در رویداد بعدی هستیم؛ از هر یک از راه‌های زیر با کارشناسان دیجی‌فیر در ارتباط باشید.</p>
+  </div>
+</section>
+
+<section class="df-section">
+  <div class="df-container">
+    <div class="df-sec-head">
+      <h2>راه‌های تماس</h2>
+    </div>
+    <div class="df-contact-grid" id="df-contact-grid"></div>
+
+    <div class="df-prose" style="margin-top:34px;max-width:none">
+      <h2>ساعت پاسخگویی</h2>
+      <p>
+        تیم پشتیبانی دیجی‌فیر شنبه تا پنجشنبه از ساعت ۹ تا ۱۸ پاسخگوی شماست. در روزهای برگزاری نمایشگاه، خطوط تماس
+        به‌صورت شبانه‌روزی برای هماهنگی‌های اجرایی فعال هستند. برای سفارش فوری، سریع‌ترین مسیر واتس‌اپ است.
+      </p>
+      <p>
+        اگر نیاز به مشاوره برای انتخاب خدمات دارید، کافی است نوع رویداد، سالن و شماره غرفه خود را بفرستید تا
+        کارشناس تأمین، پیشنهاد مناسب را به‌سرعت آماده کند.
+      </p>
+    </div>
+  </div>
+</section>
+
+<div id="df-footer"></div>
+<div id="df-floating"></div>
+<div id="df-cart-root"></div>
+<div id="df-results" style="display:none"></div>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="assets/js/ai.js"></script>
+<script>
+  DF.boot("تماس با ما");
+  var S = DF_DATA.SITE;
+  var cards = [
+    { ic: "phone", t: "تماس تلفنی", d: S.phoneDisplay, href: "tel:" + S.phoneTel },
+    { ic: "whatsapp", t: "واتس‌اپ", d: S.mobile, href: S.whatsapp },
+    { ic: "telegram", t: "تلگرام", d: "@" + S.mobile, href: S.telegram },
+    { ic: "instagram", t: "اینستاگرام", d: "@digifairco", href: S.instagram },
+  ];
+  document.getElementById("df-contact-grid").innerHTML = cards.map(function (c) {
+    var ext = c.href.indexOf("http") === 0 ? ' target="_blank" rel="noreferrer"' : "";
+    return '<a class="df-contact-card" href="' + c.href + '"' + ext + ">" +
+      DF.icon(c.ic, "") + "<h3>" + c.t + "</h3><p>" + c.d + "</p></a>";
+  }).join("");
+</script>
+</body>
+</html>

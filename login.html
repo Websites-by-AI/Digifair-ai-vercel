@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa-IR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#dc2626">
+<meta name="description" content="ورود و ثبت‌نام — دیجی‌فیر">
+<title>ورود / ثبت‌نام — دیجی‌فیر</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800;900&display=swap">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<div id="df-header"></div>
+
+<section class="df-pagehero">
+  <div class="df-container">
+    <div class="df-crumb"><a href="index.html">خانه</a> / <span>ورود</span></div>
+    <h1>ورود / ثبت‌نام</h1>
+    <p>برای ثبت سریع‌تر سفارش و پیگیری آن، وارد حساب خود شوید.</p>
+  </div>
+</section>
+
+<section class="df-section">
+  <div class="df-container" style="max-width:520px" id="df-auth-root"></div>
+
+  <div class="df-container" style="max-width:520px;margin-top:26px">
+    <div class="df-panel df-form">
+      <div id="df-login-msg"></div>
+      <h2 style="font-size:17px;font-weight:900;display:flex;align-items:center;gap:8px" id="df-form-title"></h2>
+
+      <div id="df-name-row">
+        <label for="df-name">نام و نام خانوادگی</label>
+        <input id="df-name" placeholder="مثلاً مریم رضایی">
+      </div>
+      <label for="df-phone">شماره موبایل</label>
+      <input id="df-phone" dir="ltr" style="text-align:right" placeholder="09xxxxxxxxx">
+      <p class="df-help">کد تأیید پیامکی در نسخه دمو ارسال نمی‌شود؛ فقط شماره را وارد کنید.</p>
+
+      <button class="df-btn df-btn-red df-btn-block df-btn-md" id="df-submit" style="margin-top:16px"></button>
+      <button class="df-btn df-btn-outline df-btn-block df-btn-sm" id="df-switch" style="margin-top:10px"></button>
+    </div>
+  </div>
+</section>
+
+<div id="df-footer"></div>
+<div id="df-floating"></div>
+<div id="df-cart-root"></div>
+<div id="df-results" style="display:none"></div>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="assets/js/ai.js"></script>
+<script>
+  DF.boot("ورود");
+  var mode = "login"; // login | register
+  var msg = document.getElementById("df-login-msg");
+  var next = new URLSearchParams(location.search).get("next") || "cart.html";
+
+  function toEn(s) { return String(s).replace(/[۰-۹]/g, function (c) { return "۰۱۲۳۴۵۶۷۸۹".indexOf(c); }); }
+  function esc(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+  }
+
+  function syncForm() {
+    document.getElementById("df-form-title").innerHTML =
+      DF.icon("user", "df-ic-sm") + (mode === "login" ? "ورود به حساب" : "ساخت حساب جدید");
+    document.getElementById("df-name-row").style.display = mode === "login" ? "none" : "";
+    document.getElementById("df-submit").textContent = mode === "login" ? "ورود" : "ثبت‌نام";
+    document.getElementById("df-switch").textContent =
+      mode === "login" ? "حساب ندارید؟ ثبت‌نام" : "قبلاً ثبت‌نام کرده‌اید؟ ورود";
+  }
+
+  function renderAccount() {
+    var u = DF.user();
+    var r = document.getElementById("df-auth-root");
+    if (!u) {
+      syncForm();
+      r.innerHTML = '<div class="df-alert df-alert-ok">' + DF.icon("check", "df-ic-sm") +
+        "این ورود نمایشی است و اطلاعات فقط روی همین مرورگر ذخیره می‌شود.</div>";
+      return;
+    }
+    r.innerHTML =
+      '<div class="df-panel" style="text-align:center">' +
+        '<span style="width:52px;height:52px;border-radius:50%;background:var(--red-faint);color:var(--red);display:inline-flex;align-items:center;justify-content:center">' + DF.icon("user", "df-ic-lg") + "</span>" +
+        '<h2 style="font-size:16px;font-weight:900;margin-top:10px">' + "خوش آمدید، «" + esc(u.name) + "»</h2>" +
+        '<p style="color:var(--zinc);font-size:13px;margin-top:4px">' + esc(u.phone) + "</p>" +
+        '<div style="display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap">' +
+          '<a class="df-btn df-btn-red df-btn-sm" href="cart.html">' + DF.icon("cart", "df-ic-sm") + " رفتن به سبد خرید</a>" +
+          '<button class="df-btn df-btn-outline df-btn-sm" id="df-logout">خروج از حساب</button>' +
+        "</div>" +
+      "</div>";
+    document.getElementById("df-logout").onclick = function () {
+      DF.logout();
+      DF.toast("از حساب خارج شدید");
+      renderAccount();
+    };
+    if (new URLSearchParams(location.search).get("next")) {
+      location.replace(next);
+    }
+  }
+
+  document.getElementById("df-switch").onclick = function () {
+    mode = mode === "login" ? "register" : "login";
+    msg.innerHTML = "";
+    syncForm();
+  };
+
+  document.getElementById("df-submit").onclick = function () {
+    var phone = toEn(document.getElementById("df-phone").value.trim()).replace(/\D/g, "");
+    var name = document.getElementById("df-name").value.trim();
+    if (!/^09\d{9}$/.test(phone)) {
+      msg.innerHTML = '<div class="df-alert df-alert-err">' + DF.icon("x", "df-ic-sm") + "شماره موبایل معتبر وارد کنید (مانند 09123456789).</div>";
+      return;
+    }
+    if (mode === "register") {
+      if (!name) {
+        msg.innerHTML = '<div class="df-alert df-alert-err">' + DF.icon("x", "df-ic-sm") + "نام و نام خانوادگی را وارد کنید.</div>";
+        return;
+      }
+    } else {
+      name = name || "کاربر " + phone.slice(-4);
+    }
+    DF.login(name, phone);
+    DF.toast("«" + name + "» وارد شد");
+    location.href = next;
+  };
+
+  if (!DF.user()) syncForm();
+  renderAccount();
+</script>
+</body>
+</html>
